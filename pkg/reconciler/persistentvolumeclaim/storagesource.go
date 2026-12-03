@@ -30,6 +30,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	apiv1 "github.com/cloudnative-pg/cloudnative-pg/api/v1"
+	"github.com/cloudnative-pg/cloudnative-pg/internal/configuration"
 	"github.com/cloudnative-pg/cloudnative-pg/pkg/utils"
 )
 
@@ -86,6 +87,16 @@ func GetCandidateStorageSourceForReplica(
 	//    This is true only for the backup that was used to bootstrap
 	//    the cluster itself. Other backups are fine because the required
 	//    WALs have been archived in the cluster object store.
+
+	// A snapshot's volume may be usable only where the snapshot lives (e.g.
+	// zonal storage), which can conflict with the replica's scheduling
+	// constraints. The operator can be configured to never use one.
+	if configuration.Current.DisableReplicaSnapshotSource {
+		log.FromContext(ctx).Info(
+			"Volume snapshots are disabled as a replica source, using pg_basebackup for replica creation",
+		)
+		return nil
+	}
 
 	// Unless WAL archiving is active (via BarmanObjectStore or a WAL-archiver plugin),
 	// we can't recover a replica from a backup
