@@ -31,6 +31,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	apiv1 "github.com/cloudnative-pg/cloudnative-pg/api/v1"
+	"github.com/cloudnative-pg/cloudnative-pg/internal/configuration"
 	"github.com/cloudnative-pg/cloudnative-pg/internal/scheme"
 	"github.com/cloudnative-pg/cloudnative-pg/pkg/utils"
 
@@ -285,6 +286,39 @@ var _ = Describe("Storage source", func() {
 			Expect(err).ToNot(HaveOccurred())
 			Expect(source).ToNot(BeNil())
 			Expect(source.Name).To(Equal("completed-backup"))
+		})
+	})
+
+	When("volume snapshots are disabled as a replica source", func() {
+		BeforeEach(func() {
+			configuration.Current.DisableReplicaSnapshotSource = true
+			DeferCleanup(func() {
+				configuration.Current.DisableReplicaSnapshotSource = false
+			})
+		})
+
+		It("should not use a completed snapshot backup", func(ctx context.Context) {
+			c := fakeClientWithSnapshots("completed-backup")
+			source, err := NewPgDataCalculator().GetSource(GetCandidateStorageSourceForReplica(
+				ctx,
+				c,
+				clusterWithBackupSection,
+				backupList,
+			))
+			Expect(err).ToNot(HaveOccurred())
+			Expect(source).To(BeNil())
+		})
+
+		It("should not use the bootstrap snapshot", func(ctx context.Context) {
+			c := fakeClientWithSnapshots(pgDataSnapshotVolumeName, pgWalSnapshotVolumeName)
+			source, err := NewPgDataCalculator().GetSource(GetCandidateStorageSourceForReplica(
+				ctx,
+				c,
+				clusterWithBootstrapSnapshot,
+				apiv1.BackupList{},
+			))
+			Expect(err).ToNot(HaveOccurred())
+			Expect(source).To(BeNil())
 		})
 	})
 
