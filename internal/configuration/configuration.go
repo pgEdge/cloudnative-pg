@@ -138,6 +138,11 @@ type Data struct {
 	// replacing the executable in a pod without restarting
 	EnableInstanceManagerInplaceUpdates bool `json:"enableInstanceManagerInplaceUpdates" env:"ENABLE_INSTANCE_MANAGER_INPLACE_UPDATES"` //nolint
 
+	// DisableReplicaSnapshotSource, when true, makes the operator always clone
+	// new replicas from the primary with pg_basebackup, never from a volume
+	// snapshot (a completed snapshot Backup or the bootstrap snapshot)
+	DisableReplicaSnapshotSource bool `json:"disableReplicaSnapshotSource" env:"DISABLE_REPLICA_SNAPSHOT_SOURCE"`
+
 	// This is the lifetime of the generated certificates
 	CertificateDuration int `json:"certificateDuration" env:"CERTIFICATE_DURATION"`
 
